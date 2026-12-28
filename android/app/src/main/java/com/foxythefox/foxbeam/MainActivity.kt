@@ -95,8 +95,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Enter the receiving phone's IP address", Toast.LENGTH_SHORT).show()
                 } else {
                     val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE); type = "*/*
-"
+                        addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
                     }
                     startActivityForResult(pick, pickSend)
                 }
