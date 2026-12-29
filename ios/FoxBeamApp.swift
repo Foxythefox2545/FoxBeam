@@ -21,6 +21,7 @@ final class NearbySession: NSObject, ObservableObject {
     @Published var invitationFrom: String?
     @Published var receivedFiles: [URL] = []
     @Published var connectedPeers: [MCPeerID] = []
+    @Published var pendingSharedFiles: [URL] = []
 
     private var invitationReply: ((Bool, MCSession?) -> Void)?
 
@@ -82,6 +83,25 @@ final class NearbySession: NSObject, ObservableObject {
             at: folder, includingPropertiesForKeys: nil
         )) ?? []
         receivedFiles = urls.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        refreshPendingSharedFiles()
+    }
+
+    func refreshPendingSharedFiles() {
+        guard let shared = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.foxythefox.foxbeam"
+        ) else {
+            pendingSharedFiles = []
+            return
+        }
+        let folder = shared.appendingPathComponent("IncomingShares", isDirectory: true)
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil
+        )) ?? []
+        pendingSharedFiles = urls.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    func sendPendingFile(_ url: URL, to peer: MCPeerID) {
+        sendFile(url, to: peer)
     }
 
     private var documentsFolder: URL {
@@ -119,10 +139,16 @@ extension NearbySession: MCSessionDelegate, MCNearbyServiceBrowserDelegate, MCNe
     func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
         DispatchQueue.main.async {
             switch state {
-            case .connected: self.status = "Connected to \(peerID.displayName)"
-            case .connecting: self.status = "Connecting to \(peerID.displayName)…"
-            case .notConnected: self.status = "Disconnected from \(peerID.displayName)"
-            @unknown default: self.status = "Connection status changed"
+            case .connected:
+                if !self.connectedPeers.contains(peerID) { self.connectedPeers.append(peerID) }
+                self.status = "Connected to \(peerID.displayName)"
+            case .connecting:
+                self.status = "Connecting to \(peerID.displayName)…"
+            case .notConnected:
+                self.connectedPeers.removeAll { $0 == peerID }
+                self.status = "Disconnected from \(peerID.displayName)"
+            @unknown default:
+                self.status = "Connection status changed"
             }
         }
     }
@@ -204,7 +230,7 @@ struct ContentView: View {
                 ScrollView {
                     VStack(spacing: 20) {
                         Image(systemName: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 62)).foregroundColor(.foxCyan).padding(.top, 18)
+                            .font(.system(size: 62)).foregroundColor(foxCyan).padding(.top, 18)
                         Text("FoxBeam").font(.largeTitle.bold()).foregroundColor(.white)
                         Text("Nearby file sharing").foregroundColor(foxCyan)
                         Text(nearby.status).font(.subheadline).foregroundColor(.white)
@@ -246,6 +272,27 @@ struct ContentView: View {
                         }
                         .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 10).background(foxCyan).foregroundColor(.black).cornerRadius(10)
                         .disabled(connectedPeer == nil)
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("SHARED FROM OTHER APPS").font(.caption.bold()).foregroundColor(.gray)
+                            if nearby.pendingSharedFiles.isEmpty {
+                                Text("Use Share in another app and choose FoxBeam. Shared items will appear here.")
+                                    .font(.footnote).foregroundColor(.gray)
+                            }
+                            ForEach(nearby.pendingSharedFiles, id: \.self) { url in
+                                HStack {
+                                    Image(systemName: "square.and.arrow.down").foregroundColor(foxCyan)
+                                    Text(url.lastPathComponent).foregroundColor(.white).lineLimit(1)
+                                    Spacer()
+                                    Button("Send") {
+                                        if let peer = connectedPeer { nearby.sendPendingFile(url, to: peer) }
+                                    }
+                                    .disabled(connectedPeer == nil)
+                                    .foregroundColor(foxCyan)
+                                }
+                            }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                            .padding().background(Color.white.opacity(0.06)).cornerRadius(14)
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text("RECEIVED FILES").font(.caption.bold()).foregroundColor(.gray)
