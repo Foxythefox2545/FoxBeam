@@ -1,6 +1,12 @@
 name: FoxBeam iOS CI
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -13,8 +19,8 @@ concurrency:
 jobs:
   build-ios-simulator:
     name: Build iOS Simulator app
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 40
 
     steps:
       - name: Check out repository
@@ -48,10 +54,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Upload simulator app
+      - name: Package simulator app
+        run: |
+          APP="$RUNNER_TEMP/FoxBeamDerivedData/Build/Products/Debug-iphonesimulator/FoxBeam.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/FoxBeam-iOS-Simulator.zip"
+
+      - name: Upload FoxBeam iOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: FoxBeam-iOS-Simulator
-          path: ${{ runner.temp }}/FoxBeamDerivedData/Build/Products/Debug-iphonesimulator/FoxBeam.app
+          path: ${{ runner.temp }}/FoxBeam-iOS-Simulator.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
