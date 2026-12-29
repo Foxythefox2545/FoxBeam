@@ -206,14 +206,14 @@ struct ContentView: View {
                         Image(systemName: "dot.radiowaves.left.and.right")
                             .font(.system(size: 62)).foregroundColor(.foxCyan).padding(.top, 18)
                         Text("FoxBeam").font(.largeTitle.bold()).foregroundColor(.white)
-                        Text("Nearby file sharing").foregroundColor(.cyan)
+                        Text("Nearby file sharing").foregroundColor(foxCyan)
                         Text(nearby.status).font(.subheadline).foregroundColor(.white)
                             .multilineTextAlignment(.center).padding(.horizontal)
                         HStack {
                             Button("Start discovery") { nearby.start() }
-                                .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 10).background(Color.cyan).foregroundColor(.black).cornerRadius(10)
+                                .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 10).background(foxCyan).foregroundColor(.black).cornerRadius(10)
                             Button("Stop") { nearby.stop() }
-                                .buttonStyle(.bordered).tint(.gray)
+                                .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 9).background(Color.gray.opacity(0.25)).foregroundColor(.white).cornerRadius(10)
                         }
                         VStack(alignment: .leading, spacing: 10) {
                             Text("NEARBY APPLE DEVICES").font(.caption.bold()).foregroundColor(.gray)
@@ -223,11 +223,11 @@ struct ContentView: View {
                             }
                             ForEach(nearby.peers, id: \.self) { peer in
                                 HStack {
-                                    Image(systemName: "iphone.gen3").foregroundColor(.cyan)
+                                    Image(systemName: "iphone.gen3").foregroundColor(foxCyan)
                                     Text(peer.displayName).foregroundColor(.white)
                                     Spacer()
                                     Button("Connect") { nearby.invite(peer) }
-                                        .buttonStyle(.bordered).tint(.cyan)
+                                        .buttonStyle(PlainButtonStyle()).padding(.horizontal, 10).padding(.vertical, 7).background(foxCyan.opacity(0.2)).foregroundColor(foxCyan).cornerRadius(8)
                                     Button {
                                         showingPicker = true
                                     } label: {
@@ -244,7 +244,7 @@ struct ContentView: View {
                             HStack { Image(systemName: "doc.badge.arrow.up"); Text("Choose a file to send") }
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent).tint(.cyan)
+                        .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 10).background(foxCyan).foregroundColor(.black).cornerRadius(10)
                         .disabled(connectedPeer == nil)
 
                         VStack(alignment: .leading, spacing: 10) {
@@ -293,15 +293,10 @@ struct ContentView: View {
     }
 
     private var connectedPeer: MCPeerID? {
-        nearby.peers.first { nearbyStatusConnectedTo($0) }
+        nearby.connectedPeers.first
     }
 
     private var isConnected: Bool { connectedPeer != nil }
-
-    private func nearbyStatusConnectedTo(_ peer: MCPeerID) -> Bool {
-        // MCSession.connectedPeers is the authoritative live connection list.
-        nearby.connectedPeers.contains(peer)
-    }
 
     private var invitationBinding: Binding<InvitationAlert?> {
         Binding(
