@@ -2,7 +2,7 @@ name: FoxBeam
 options:
   bundleIdPrefix: com.foxythefox
   deploymentTarget:
-    iOS: "13.0"
+    iOS: "15.0"
 targets:
   FoxBeam:
     type: application
@@ -16,6 +16,6 @@ targets:
         INFOPLIST_FILE: Info.plist
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        IPHONEOS_DEPLOYMENT_TARGET: "13.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
