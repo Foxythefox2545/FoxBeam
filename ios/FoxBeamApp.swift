@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 import MultipeerConnectivity
-import UniformTypeIdentifiers
 
 @main
 struct FoxBeamApp: App {
@@ -189,19 +188,23 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
+private let foxCyan = Color(red: 0.0, green: 0.82, blue: 0.96)
+
 struct ContentView: View {
-    @StateObject private var nearby = NearbySession()
+    @ObservedObject private var nearby: NearbySession
     @State private var showingPicker = false
     @State private var fileToShare: URL?
+
+    init() { _nearby = ObservedObject(wrappedValue: NearbySession()) }
 
     var body: some View {
         NavigationView {
             ZStack {
-                Color(red: 0.02, green: 0.06, blue: 0.12).ignoresSafeArea()
+                Color(red: 0.02, green: 0.06, blue: 0.12).edgesIgnoringSafeArea(.all)
                 ScrollView {
                     VStack(spacing: 20) {
                         Image(systemName: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 62)).foregroundColor(.cyan).padding(.top, 18)
+                            .font(.system(size: 62)).foregroundColor(.foxCyan).padding(.top, 18)
                         Text("FoxBeam").font(.largeTitle.bold()).foregroundColor(.white)
                         Text("Nearby file sharing").foregroundColor(.cyan)
                         Text(nearby.status).font(.subheadline).foregroundColor(.white)
@@ -238,7 +241,7 @@ struct ContentView: View {
                         Button {
                             showingPicker = true
                         } label: {
-                            Label("Choose a file to send", systemImage: "doc.badge.arrow.up")
+                            HStack { Image(systemName: "doc.badge.arrow.up"); Text("Choose a file to send") }
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent).tint(.cyan)
@@ -254,7 +257,7 @@ struct ContentView: View {
                                 Button {
                                     fileToShare = url
                                 } label: {
-                                    Label(url.lastPathComponent, systemImage: "doc")
+                                    HStack { Image(systemName: "doc"); Text(url.lastPathComponent) }
                                         .foregroundColor(.white)
                                 }
                             }
