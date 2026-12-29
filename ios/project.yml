@@ -9,6 +9,9 @@ targets:
     platform: iOS
     sources:
       - path: FoxBeamApp.swift
+    dependencies:
+      - target: FoxBeamShareExtension
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.foxythefox.foxbeam
@@ -36,5 +39,3 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         APPLICATION_EXTENSION_API_ONLY: YES
         GENERATE_INFOPLIST_FILE: NO
-    dependencies:
-      - target: FoxBeam
