@@ -1,36 +1,63 @@
-name: Build FoxBeam iOS
+name: FoxBeam iOS CI
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "ios/**"
       - ".github/workflows/ios-build.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: foxbeam-ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  build-ios-simulator:
+    name: Build iOS Simulator app
     runs-on: macos-15
+    timeout-minutes: 30
+
     steps:
-      - name: Checkout
+      - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
       - name: Generate Xcode project
         working-directory: ios
         run: xcodegen generate
-      - name: Build iOS Simulator app
+
+      - name: Build FoxBeam for iOS Simulator
         run: |
+          set -o pipefail
           xcodebuild \
             -project ios/FoxBeam.xcodeproj \
             -scheme FoxBeam \
-            -sdk iphonesimulator \
             -configuration Debug \
-            -derivedDataPath build/ios \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/FoxBeamDerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
       - name: Upload simulator app
         uses: actions/upload-artifact@v4
         with:
           name: FoxBeam-iOS-Simulator
-          path: build/ios/Build/Products/Debug-iphonesimulator/FoxBeam.app
+          path: ${{ runner.temp }}/FoxBeamDerivedData/Build/Products/Debug-iphonesimulator/FoxBeam.app
           if-no-files-found: error
+          retention-days: 7
