@@ -208,7 +208,7 @@ struct ContentView: View {
                             .multilineTextAlignment(.center).padding(.horizontal)
                         HStack {
                             Button("Start discovery") { nearby.start() }
-                                .buttonStyle(.borderedProminent).tint(.cyan)
+                                .buttonStyle(PlainButtonStyle()).padding(.horizontal, 14).padding(.vertical, 10).background(Color.cyan).foregroundColor(.black).cornerRadius(10)
                             Button("Stop") { nearby.stop() }
                                 .buttonStyle(.bordered).tint(.gray)
                         }
