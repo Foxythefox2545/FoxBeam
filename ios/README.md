@@ -1,30 +1,30 @@
 # FoxBeam for iOS
 
-FoxBeam's iOS app is configured for **iOS 15.0 and newer**.
+FoxBeam supports **iOS 15 and newer**.
+
+## Share from other apps
+
+FoxBeam includes an iOS Share Extension. In a supported app, open the system Share Sheet and select **FoxBeam**. The extension copies shared file, image, and video attachments into the FoxBeam shared container. Open FoxBeam, connect to a nearby Apple device, and tap **Send** beside an imported item.
 
 ## Current prototype
 
-- SwiftUI interface with the FoxBeam dark/cyan theme.
+- SwiftUI app with the dark/cyan FoxBeam theme.
 - Nearby Apple-device discovery using Multipeer Connectivity.
 - Connection invitations require the receiving user to accept.
 - Encrypted Multipeer Connectivity sessions.
 - Pick a document and send it to a connected iPhone/iPad.
-- Received files are saved in the app's Documents folder and can be shared from the app.
+- Import supported attachments from other apps using the iOS Share Sheet.
+- Received files are saved in the app's Documents folder.
 
-## Build with Xcode
+## Build
 
-1. On a Mac, install Xcode and XcodeGen.
-2. In Terminal, go to the repository's `ios` folder.
-3. Run `xcodegen generate`.
-4. Open `FoxBeam.xcodeproj` in Xcode.
-5. Select the FoxBeam target, set your own signing team and a unique bundle identifier, then build to an iPhone or iPad.
+Run `xcodegen generate`, then open `FoxBeam.xcodeproj` in Xcode. Configure signing for both the FoxBeam app and Share Extension targets with an Apple Developer team and the matching App Group entitlement before installing on a physical device.
 
-The GitHub Actions workflow also builds an unsigned iOS Simulator app to check compilation. An unsigned simulator build is **not** an installable iPhone IPA.
+The GitHub Actions workflow builds an unsigned iOS Simulator app to check compilation. A simulator app is not an installable iPhone IPA.
 
-## Important limitations
+## Limitations
 
-- This prototype currently shares between Apple devices running FoxBeam. Apple's Multipeer Connectivity is not compatible with Android.
-- Android ↔ iPhone transfer still needs the shared cross-platform Wi-Fi transport.
-- iOS does not allow third-party apps to draw a persistent overlay above other apps. FoxBeam uses normal in-app screens on iOS.
-- Keep FoxBeam open during discovery and transfers. iOS controls background Bluetooth and nearby discovery.
-- No iOS build has been signed or tested on a physical iPhone yet.
+- This version's nearby transfer uses Apple's Multipeer Connectivity and therefore currently supports Apple-to-Apple transfers only.
+- Android-to-iPhone transfer still needs the shared cross-platform Wi-Fi transport.
+- iOS does not allow third-party apps to draw a persistent overlay above other apps.
+- Keep FoxBeam open during discovery and transfers.
