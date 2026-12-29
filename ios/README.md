@@ -1,6 +1,6 @@
 # FoxBeam for iOS
 
-FoxBeam's iOS app is configured for **iOS 13.0 and newer**.
+FoxBeam's iOS app is configured for **iOS 15.0 and newer**.
 
 ## Current prototype
 
