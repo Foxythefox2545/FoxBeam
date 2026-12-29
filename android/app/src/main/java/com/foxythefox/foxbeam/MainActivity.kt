@@ -23,6 +23,8 @@ import android.widget.TextView
 import android.widget.Toast
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.File
+import java.io.FileInputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.Inet4Address
@@ -36,6 +38,7 @@ class MainActivity : Activity() {
     private val port = 45454
     private lateinit var status: TextView
     private lateinit var ipInput: EditText
+    private lateinit var shareQueue: LinearLayout
     private var server: ServerSocket? = null
     private var pendingInput: DataInputStream? = null
     private var pendingName = "received-file"
@@ -43,6 +46,7 @@ class MainActivity : Activity() {
     private var receiving = false
     private var scanning = false
     private val seen = mutableSetOf<String>()
+    private val sharedFiles = mutableListOf<File>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +54,13 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.rgb(5, 15, 29)
         buildUi()
         askBluetoothPermissions()
+        handleShareIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
     }
 
     private fun buildUi() {
@@ -101,6 +112,13 @@ class MainActivity : Activity() {
                 }
             }
         })
+        root.addView(TextView(this).apply {
+            text = "SHARED FROM OTHER APPS"
+            setTextColor(Color.LTGRAY); textSize = 12f; setPadding(0, 22, 0, 6)
+        })
+        shareQueue = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(shareQueue)
+        renderShareQueue()
         root.addView(Button(this).apply {
             text = "Find nearby Bluetooth devices"; setOnClickListener { discoverBle() }
         })
@@ -116,23 +134,89 @@ class MainActivity : Activity() {
             setOnClickListener { showAbout() }
         })
         root.addView(TextView(this).apply {
-            text = "First Android milestone: file transfer works over the same Wi-Fi network using the receiver IP. Bluetooth discovery is a separate prototype and does not yet automatically pair devices. Keep receiving enabled on the other phone. Only accept files from people you trust."
+            text = "Share a photo or file from another app and choose FoxBeam. The item will appear above. Enter the receiving device's IP address, then tap Send. Both phones must be on the same Wi-Fi network and the receiver must accept the transfer."
             setTextColor(Color.LTGRAY); textSize = 13f; setPadding(0, 18, 0, 8)
         })
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.action
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+        pool.execute {
+            val incoming = mutableListOf<Uri>()
+            intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { incoming.add(it) }
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { incoming.addAll(it) }
+            intent.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { incoming.add(it) }
+            }
+            val unique = incoming.distinct()
+            var imported = 0
+            for (uri in unique) {
+                try {
+                    val displayName = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
+                    } ?: "shared-file"
+                    val safeName = File(displayName).name.ifBlank { "shared-file" }
+                    val folder = File(filesDir, "shared-from-apps").apply { mkdirs() }
+                    val destination = File(folder, "${System.currentTimeMillis()}-${safeName}")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        destination.outputStream().use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Could not read shared item")
+                    synchronized(sharedFiles) { sharedFiles.add(destination) }
+                    imported++
+                } catch (_: Exception) { }
+            }
+            runOnUiThread {
+                renderShareQueue()
+                status.text = if (imported > 0) "Imported $imported item(s) from another app" else "Could not import the shared item"
+            }
+        }
+    }
+
+    private fun renderShareQueue() {
+        if (!::shareQueue.isInitialized) return
+        shareQueue.removeAllViews()
+        val files = synchronized(sharedFiles) { sharedFiles.toList() }
+        if (files.isEmpty()) {
+            shareQueue.addView(TextView(this).apply {
+                text = "Nothing shared yet. Use Share in another app and select FoxBeam."
+                setTextColor(Color.GRAY); textSize = 13f; setPadding(0, 4, 0, 10)
+            })
+            return
+        }
+        files.forEach { file ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, 6, 0, 6)
+            }
+            row.addView(TextView(this).apply {
+                text = file.name.substringAfter('-', file.name)
+                setTextColor(Color.WHITE); textSize = 14f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            row.addView(Button(this).apply {
+                text = "Send"
+                setOnClickListener {
+                    if (ipInput.text.isNullOrBlank()) {
+                        Toast.makeText(this@MainActivity, "Enter the receiving phone's IP address first", Toast.LENGTH_SHORT).show()
+                    } else sendFile(Uri.fromFile(file))
+                }
+            })
+            shareQueue.addView(row)
+        }
     }
 
     private fun showAbout() {
         AlertDialog.Builder(this)
             .setTitle("About FoxBeam")
             .setMessage(
-                "FoxBeam\n\n" +
-                "Nearby sharing for Android.\n\n" +
-                "Version: 0.1.0 Alpha\n" +
-                "Platform: Android 7.0 and newer\n\n" +
-                "Discover nearby devices with Bluetooth and transfer files over a local Wi-Fi network. " +
-                "Cross-platform sharing, automatic pairing, and the floating interface are still in development.\n\n" +
-                "Made by Foxy The Fox."
+                "FoxBeam\n\nNearby sharing for Android.\n\n" +
+                "Version: 0.2.0 Alpha\nPlatform: Android 7.0 and newer\n\n" +
+                "Share files into FoxBeam from other apps using the Android Sharesheet. " +
+                "Transfers currently use a local Wi-Fi network and receiver IP address.\n\nMade by Foxy The Fox."
             )
             .setPositiveButton("OK", null)
             .show()
@@ -201,20 +285,28 @@ class MainActivity : Activity() {
         val host = ipInput.text.toString().trim()
         pool.execute {
             try {
-                val resolver = contentResolver
-                val name = resolver.query(uri, null, null, null, null)?.use { c ->
-                    val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                    if (c.moveToFirst() && idx >= 0) c.getString(idx) else "file"
-                } ?: "file"
-                val size = resolver.openAssetFileDescriptor(uri, "r")?.length ?: -1L
+                val name: String
+                val size: Long
+                val inputFactory: () -> java.io.InputStream
+                if (uri.scheme == "file") {
+                    val file = File(requireNotNull(uri.path))
+                    name = file.name.substringAfter('-', file.name)
+                    size = file.length()
+                    inputFactory = { FileInputStream(file) }
+                } else {
+                    name = contentResolver.query(uri, null, null, null, null)?.use { c ->
+                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (c.moveToFirst() && idx >= 0) c.getString(idx) else "file"
+                    } ?: "file"
+                    size = contentResolver.openAssetFileDescriptor(uri, "r")?.length ?: -1L
+                    inputFactory = { requireNotNull(contentResolver.openInputStream(uri)) { "Cannot open selected file" } }
+                }
                 if (size < 0) throw IllegalStateException("Could not determine file size")
                 Socket(host, port).use { socket ->
                     socket.soTimeout = 60_000
                     val out = DataOutputStream(socket.getOutputStream())
                     out.writeUTF(name.take(240)); out.writeLong(size)
-                    resolver.openInputStream(uri).use { input ->
-                        requireNotNull(input) { "Cannot open selected file" }.copyTo(out)
-                    }
+                    inputFactory().use { input -> input.copyTo(out) }
                     out.flush()
                 }
                 runOnUiThread { status.text = "Sent $name successfully" }
