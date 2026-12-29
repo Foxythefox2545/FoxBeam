@@ -111,11 +111,31 @@ class MainActivity : Activity() {
                 else Toast.makeText(this@MainActivity, "Overlay permission is enabled", Toast.LENGTH_SHORT).show()
             }
         })
+        root.addView(Button(this).apply {
+            text = "About FoxBeam"
+            setOnClickListener { showAbout() }
+        })
         root.addView(TextView(this).apply {
             text = "First Android milestone: file transfer works over the same Wi-Fi network using the receiver IP. Bluetooth discovery is a separate prototype and does not yet automatically pair devices. Keep receiving enabled on the other phone. Only accept files from people you trust."
             setTextColor(Color.LTGRAY); textSize = 13f; setPadding(0, 18, 0, 8)
         })
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun showAbout() {
+        AlertDialog.Builder(this)
+            .setTitle("About FoxBeam")
+            .setMessage(
+                "FoxBeam\n\n" +
+                "Nearby sharing for Android.\n\n" +
+                "Version: 0.1.0 Alpha\n" +
+                "Platform: Android 7.0 and newer\n\n" +
+                "Discover nearby devices with Bluetooth and transfer files over a local Wi-Fi network. " +
+                "Cross-platform sharing, automatic pairing, and the floating interface are still in development.\n\n" +
+                "Made by Foxy The Fox."
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun localIp(): String? = try {
