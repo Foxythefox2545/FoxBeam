@@ -14,8 +14,27 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.foxythefox.foxbeam
         PRODUCT_NAME: FoxBeam
         INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: FoxBeam.entitlements
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
+  FoxBeamShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.foxythefox.foxbeam.share
+        PRODUCT_NAME: FoxBeamShareExtension
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/FoxBeamShareExtension.entitlements
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: FoxBeam
